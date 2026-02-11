@@ -9,7 +9,7 @@
 
 <button id="join">Join</button>
 <button id="leave">Leave</button>
-<button id="logout">Logout</button>
+<button id="logoutBtn" class="btn btn-danger">Logout</button>
 
 <div id="messages"></div>
 <p id="typing"></p>
@@ -88,3 +88,11 @@ socket.on("newMessage", (data) => {
     );
 });
 </script>
+
+<script>
+document.getElementById("logoutBtn").addEventListener("click", function(){
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
+});
+</script>
+
