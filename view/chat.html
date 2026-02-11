@@ -1,0 +1,67 @@
+<h2>Chat Room</h2>
+<select id="roomSelect">
+    <option>devops</option>
+    <option>cloud computing</option>
+    <option>covid19</option>
+    <option>sports</option>
+    <option>nodeJS</option>
+</select>
+
+<button id="join">Join</button>
+<button id="leave">Leave</button>
+<button id="logout">Logout</button>
+
+<div id="messages"></div>
+<p id="typing"></p>
+
+<input id="messageInput">
+<button id="send">Send</button>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script>
+const socket = io();
+const user = JSON.parse(localStorage.getItem("user"));
+
+$("#join").click(() => {
+    const room = $("#roomSelect").val();
+    socket.emit("joinRoom", { username: user.username, room });
+});
+
+$("#leave").click(() => {
+    socket.emit("leaveRoom");
+});
+
+$("#send").click(() => {
+    const msg = $("#messageInput").val();
+    const room = $("#roomSelect").val();
+
+    socket.emit("groupMessage", {
+        from_user: user.username,
+        room,
+        message: msg
+    });
+});
+
+$("#messageInput").on("input", function(){
+    socket.emit("typing", {
+        room: $("#roomSelect").val(),
+        username: user.username
+    });
+});
+
+socket.on("newMessage", data => {
+    $("#messages").append(`<p><b>${data.from_user}:</b> ${data.message}</p>`);
+});
+
+socket.on("typing", username => {
+    $("#typing").text(username + " is typing...");
+    setTimeout(()=> $("#typing").text(""), 1000);
+});
+
+$("#logout").click(()=>{
+    localStorage.removeItem("user");
+    window.location = "login.html";
+});
+</script>
