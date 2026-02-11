@@ -1,29 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+</head>
+<body>
+
 <h2>Login</h2>
 
 <form id="loginForm">
     <input name="username" placeholder="Username" required>
     <input type="password" name="password" placeholder="Password" required>
-    <button>Login</button>
+    <button type="submit">Login</button>
 </form>
 
-<script>
-$("#loginForm").submit(async function(e){
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(this));
+<!-- ✅ LOAD JQUERY FIRST -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
-    const res = await fetch("/login", {
-        method:"POST",
-        headers:{ "Content-Type":"application/json" },
-        body: JSON.stringify(data)
+<!-- ✅ THEN YOUR SCRIPT -->
+<script>
+$(document).ready(function(){
+
+    $("#loginForm").submit(async function(e){
+        e.preventDefault();
+
+        const data = Object.fromEntries(new FormData(this));
+
+        const res = await fetch("/login", {
+            method:"POST",
+            headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if(res.ok){
+            localStorage.setItem("user", JSON.stringify(result.user));
+            window.location.href = "chat.html";
+        } else {
+            alert("Invalid login");
+        }
     });
 
-    const result = await res.json();
-
-    if(res.ok){
-        localStorage.setItem("user", JSON.stringify(result.user));
-        window.location = "chat.html";
-    } else {
-        alert("Invalid login");
-    }
 });
 </script>
+
+</body>
+</html>

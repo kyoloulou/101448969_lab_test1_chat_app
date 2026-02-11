@@ -20,6 +20,7 @@
 <script>
 $("#signupForm").submit(async function(e){
     e.preventDefault();
+
     const data = Object.fromEntries(new FormData(this));
 
     const res = await fetch("/signup", {
@@ -28,14 +29,17 @@ $("#signupForm").submit(async function(e){
         body: JSON.stringify(data)
     });
 
+    const result = await res.json();
+
     if(res.ok){
         alert("Signup successful!");
         window.location = "login.html";
     } else {
-        alert("Username already exists!");
+        alert(result.error);   // 🔥 show real validation error
     }
 });
 </script>
+
 
 </body>
 </html>

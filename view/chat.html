@@ -24,44 +24,67 @@
 const socket = io();
 const user = JSON.parse(localStorage.getItem("user"));
 
+if(!user){
+    window.location.href = "login.html";
+}
+
+let currentRoom = null;
+
 $("#join").click(() => {
     const room = $("#roomSelect").val();
-    socket.emit("joinRoom", { username: user.username, room });
+
+    if(!room) return;
+
+    currentRoom = room;
+    $("#messages").html(""); // clear old messages
+
+    socket.emit("joinRoom", {
+        username: user.username,
+        room: room
+    });
+
+    alert("Joined room: " + room);
 });
 
 $("#leave").click(() => {
+
+    if(!currentRoom) return;
+
     socket.emit("leaveRoom");
+    alert("Left room: " + currentRoom);
+    currentRoom = null;
+    $("#messages").html("");
 });
 
 $("#send").click(() => {
+
+    if(!currentRoom){
+        alert("Join a room first!");
+        return;
+    }
+
     const msg = $("#messageInput").val();
-    const room = $("#roomSelect").val();
 
     socket.emit("groupMessage", {
         from_user: user.username,
-        room,
+        room: currentRoom,
         message: msg
     });
+
+    $("#messageInput").val("");
 });
 
-$("#messageInput").on("input", function(){
-    socket.emit("typing", {
-        room: $("#roomSelect").val(),
-        username: user.username
+socket.on("previousMessages", (messages) => {
+    messages.forEach(msg => {
+        $("#messages").append(
+            `<p><b>${msg.from_user}:</b> ${msg.message}</p>`
+        );
     });
 });
 
-socket.on("newMessage", data => {
-    $("#messages").append(`<p><b>${data.from_user}:</b> ${data.message}</p>`);
-});
-
-socket.on("typing", username => {
-    $("#typing").text(username + " is typing...");
-    setTimeout(()=> $("#typing").text(""), 1000);
-});
-
-$("#logout").click(()=>{
-    localStorage.removeItem("user");
-    window.location = "login.html";
+socket.on("newMessage", (data) => {
+    $("#messages").append(
+        `<p><b>${data.from_user}:</b> ${data.message}</p>`
+    );
 });
 </script>

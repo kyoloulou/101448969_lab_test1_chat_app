@@ -27,7 +27,9 @@ app.post("/signup", async (req, res) => {
         await user.save();
         res.json({ success: true });
     } catch (err) {
-        res.status(400).json({ error: "Username already exists" });
+        res.status(400).json({
+            error: err.message
+        });
     }
 });
 
@@ -47,35 +49,47 @@ app.post("/login", async (req, res) => {
 
 io.on("connection", (socket) => {
 
+    console.log("User connected:", socket.id);
+
     socket.on("joinRoom", async ({ username, room }) => {
+
+        // Leave previous room first
+        if (socket.currentRoom) {
+            socket.leave(socket.currentRoom);
+        }
+
         socket.join(room);
-        socket.room = room;
+        socket.currentRoom = room;
         socket.username = username;
 
+        console.log(username + " joined " + room);
+
+        // Send previous messages
         const messages = await GroupMessage.find({ room });
         socket.emit("previousMessages", messages);
     });
 
     socket.on("leaveRoom", () => {
-        socket.leave(socket.room);
+
+        if (socket.currentRoom) {
+            console.log(socket.username + " left " + socket.currentRoom);
+            socket.leave(socket.currentRoom);
+            socket.currentRoom = null;
+        }
     });
 
     socket.on("groupMessage", async (data) => {
+
+        if (!socket.currentRoom) return;
+
         const message = new GroupMessage(data);
         await message.save();
+
         io.to(data.room).emit("newMessage", data);
     });
 
-    socket.on("privateMessage", async (data) => {
-        const message = new PrivateMessage(data);
-        await message.save();
-        io.emit("newPrivateMessage", data);
-    });
-
-    socket.on("typing", ({ room, username }) => {
-        socket.to(room).emit("typing", username);
-    });
 });
+
 
 server.listen(3000, () => {
     console.log("Server running on http://localhost:3000");
